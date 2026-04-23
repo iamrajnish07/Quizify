@@ -1,0 +1,82 @@
+function getLoginTemplate(role, title, actionUrl, bgColorClass) {
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>${title} | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #fff; min-height: 100vh; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+    </style>
+</head>
+<body class="flex items-center justify-center p-6 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div class="glass p-10 rounded-2xl w-full max-w-md shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold mb-2 ${bgColorClass}">Quizify Pro</h1>
+            <p class="text-slate-400">${title}</p>
+        </div>
+        
+        <form id="loginForm">
+            <div id="errorBox" class="hidden mb-4 p-3 bg-red-500/20 border border-red-500/50 text-red-200 rounded-lg text-sm text-center"></div>
+            
+            <div class="mb-5">
+                <label class="block text-sm font-medium text-slate-300 mb-2">Email Address</label>
+                <input type="email" id="email" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+            </div>
+            
+            <div class="mb-6">
+                <div class="flex justify-between mb-2">
+                    <label class="block text-sm font-medium text-slate-300">Password</label>
+                    <a href="/login/forgot-password" class="text-sm text-blue-400 hover:text-blue-300">Forgot?</a>
+                </div>
+                <input type="password" id="password" required class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+            </div>
+            
+            <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-semibold transition-colors">Sign In</button>
+        </form>
+        
+        <div class="mt-6 text-center text-sm">
+            <a href="/" class="text-slate-400 hover:text-white transition-colors">&larr; Back to Home</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = 'Signing in...';
+            btn.disabled = true;
+            
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value,
+                        password: document.getElementById('password').value
+                    })
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    localStorage.setItem('quizify_token', data.token);
+                    document.cookie = "token=" + data.token + "; path=/;"; // Also set in cookie for easy server-side parsing if needed
+                    window.location.href = '${actionUrl}';
+                } else {
+                    throw new Error(data.message || 'Login failed');
+                }
+            } catch(err) {
+                const eb = document.getElementById('errorBox');
+                eb.textContent = err.message;
+                eb.classList.remove('hidden');
+                btn.innerHTML = 'Sign In';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>`;
+}
+module.exports = getLoginTemplate;

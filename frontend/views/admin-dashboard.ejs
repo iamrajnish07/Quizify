@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .tab-btn.active { border-bottom: 2px solid #10b981; color: #10b981; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <nav class="glass sticky top-0 z-50 p-4 border-b border-slate-700 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-shield-alt text-emerald-500 text-xl"></i>
+                <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">Quizify Admin</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="logout()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm border border-slate-600">Logout <i class="fas fa-sign-out-alt ml-1"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full p-6">
+        
+        <div class="flex gap-6 border-b border-slate-700 mb-8 overflow-x-auto">
+            <button class="tab-btn active pb-3 px-2 font-medium" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400" onclick="switchTab('interns')">Interns</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400" onclick="switchTab('quizzes')">Quizzes</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400" onclick="switchTab('results')">Results</button>
+        </div>
+
+        <div id="tab-overview" class="tab-content transition-opacity duration-300">
+            <h2 class="text-2xl font-semibold mb-6">Admin Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" id="statsGrid">
+                <div class="glass p-6 rounded-2xl animate-pulse"><div class="h-16 bg-slate-700 rounded"></div></div>
+            </div>
+        </div>
+
+        <div id="tab-interns" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Intern Management</h2>
+                <button onclick="document.getElementById('bulkUploadModal').classList.remove('hidden')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium"><i class="fas fa-file-excel mr-2"></i>Bulk Upload CSV</button>
+            </div>
+            <div class="glass rounded-xl overflow-hidden shadow-xl border border-slate-700">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800/80 border-b border-slate-700">
+                        <tr><th class="p-4 text-sm font-semibold">Name / ID</th><th class="p-4 text-sm font-semibold">Batch</th><th class="p-4 text-sm font-semibold">Email</th></tr>
+                    </thead>
+                    <tbody id="internsTableBody" class="divide-y divide-slate-700/50"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Quizzes Tab -->
+        <div id="tab-quizzes" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Quiz Management</h2>
+                <button onclick="document.getElementById('createQuizModal').classList.remove('hidden')" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium"><i class="fas fa-plus mr-2"></i>Create Quiz</button>
+            </div>
+            <div id="quizList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Results Tab -->
+        <div id="tab-results" class="tab-content hidden">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <h2 class="text-2xl font-semibold">Attempt Results</h2>
+                <select id="resultQuizSelect" onchange="fetchResults()" class="bg-slate-800 border border-slate-600 rounded-lg p-2 text-sm max-w-xs focus:outline-none">
+                    <option value="">Select a Quiz to view results...</option>
+                </select>
+            </div>
+            <div class="glass rounded-xl overflow-hidden shadow-xl border border-slate-700">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800/80 border-b border-slate-700">
+                        <tr><th class="p-4 text-sm font-semibold">Rank</th><th class="p-4 text-sm font-semibold">Intern</th><th class="p-4 text-sm font-semibold">Batch</th><th class="p-4 text-sm font-semibold">Score</th><th class="p-4 text-sm font-semibold">Status</th></tr>
+                    </thead>
+                    <tbody id="resultsTableBody" class="divide-y divide-slate-700/50">
+                        <tr><td colspan="5" class="p-6 text-center text-slate-400">Please select a quiz to view the leaderboard.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bulk Upload Modal -->
+    <div id="bulkUploadModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass w-full max-w-md rounded-2xl border border-slate-600 p-5">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                <h3 class="text-lg font-semibold text-emerald-400">Bulk Upload Interns</h3>
+                <button onclick="document.getElementById('bulkUploadModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="bulkUploadForm" class="space-y-4">
+                <div class="border-2 border-dashed border-slate-600 rounded-xl p-8 text-center bg-slate-800/50">
+                    <i class="fas fa-file-csv text-4xl text-slate-400 mb-3"></i>
+                    <input type="file" id="bulkCsv" accept=".csv,.xlsx" required class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500">
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <a href="/sample-data/sample-students.csv" class="text-xs text-blue-400 hover:underline">Download Template</a>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-white font-medium">Upload & Parase</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Quiz Modal -->
+    <div id="createQuizModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 tracking-wide">
+        <div class="glass w-full max-w-lg rounded-2xl border border-slate-600 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-blue-400">Create New Quiz</h3>
+                <button onclick="document.getElementById('createQuizModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="createQuizForm" class="p-5 space-y-4 overflow-y-auto">
+                <div><label class="block text-sm mb-1 text-slate-300">Quiz Title</label><input type="text" id="q_title" required class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                <div><label class="block text-sm mb-1 text-slate-300">Description</label><textarea id="q_desc" required class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white" rows="2"></textarea></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-sm mb-1 text-slate-300">Duration (mins)</label><input type="number" id="q_dur" required value="30" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                    <div><label class="block text-sm mb-1 text-slate-300">Passing %</label><input type="number" id="q_pass" required value="50" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                </div>
+                <div class="pt-4 flex justify-end">
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 rounded text-white font-medium">Save Shell</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Upload Questions Modal -->
+    <div id="uploadQModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass w-full max-w-md rounded-2xl border border-slate-600 p-5">
+            <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                <h3 class="text-lg font-semibold text-pink-400">Bulk Upload Questions</h3>
+                <button onclick="document.getElementById('uploadQModal').classList.add('hidden')" class="text-slate-400"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="uploadQForm" class="space-y-4">
+                <input type="hidden" id="uploadQ_quizId">
+                <div class="border-2 border-dashed border-slate-600 rounded-xl p-6 text-center bg-slate-800/50">
+                    <input type="file" id="q_csv" accept=".csv,.xlsx" required class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:bg-pink-600 file:text-white file:border-0 hover:file:bg-pink-500">
+                </div>
+                <div class="flex justify-between items-center">
+                    <a href="/sample-data/sample-questions.csv" class="text-xs text-blue-400 hover:underline">Download Template</a>
+                    <button type="submit" class="px-5 py-2 bg-pink-600 hover:bg-pink-500 rounded text-white font-medium">Upload Bank</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('quizify_token');
+        if(!token) window.location.href = '/login/admin';
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-emerald-400');
+                btn.classList.add('text-slate-400');
+            });
+            event.currentTarget.classList.add('active', 'text-emerald-400');
+            event.currentTarget.classList.remove('text-slate-400');
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            if(tabId === 'overview') fetchStats();
+            if(tabId === 'interns') fetchInterns();
+            if(tabId === 'quizzes') fetchQuizzes();
+            // Results is fetched via dropdown
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch('/api/admin/stats', { headers });
+                const json = await res.json();
+                if(json.success) {
+                    document.getElementById('statsGrid').innerHTML = `
+                        <div class="glass p-6 rounded-2xl border-l-4 border-emerald-500">
+                            <p class="text-sm text-slate-400">Total Interns Managed</p>
+                            <h3 class="text-3xl font-bold mt-1 text-white">${json.data.internCount}</h3>
+                        </div>
+                        <div class="glass p-6 rounded-2xl border-l-4 border-blue-500">
+                            <p class="text-sm text-slate-400">Quizzes Authored</p>
+                            <h3 class="text-3xl font-bold mt-1 text-white">${json.data.quizCount}</h3>
+                        </div>
+                        <div class="glass p-6 rounded-2xl border-l-4 border-pink-500">
+                            <p class="text-sm text-slate-400">Submissions Tracked</p>
+                            <h3 class="text-3xl font-bold mt-1 text-white">${json.data.attemptCount}</h3>
+                        </div>
+                    `;
+                }
+            } catch(e){}
+        }
+
+        async function fetchInterns() {
+            try {
+                const res = await fetch('/api/admin/interns', { headers });
+                const json = await res.json();
+                if(json.success) {
+                    document.getElementById('internsTableBody').innerHTML = json.data.map(int => `
+                        <tr>
+                            <td class="p-4">
+                                <div class="font-medium">${int.name}</div>
+                                <div class="text-xs text-slate-400">${int.employeeId || 'No ID'}</div>
+                            </td>
+                            <td class="p-4"><span class="px-2 py-1 bg-slate-800 rounded border border-slate-700 text-xs">${int.batch || 'Unassigned'}</span></td>
+                            <td class="p-4 text-slate-400 text-sm">${int.email}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch(e){}
+        }
+
+        async function fetchQuizzes() {
+            try {
+                const res = await fetch('/api/admin/quizzes', { headers });
+                const json = await res.json();
+                if(json.success) {
+                    const select = document.getElementById('resultQuizSelect');
+                    select.innerHTML = '<option value="">Select a Quiz to view results...</option>';
+                    
+                    document.getElementById('quizList').innerHTML = json.data.map(q => {
+                        select.innerHTML += `<option value="${q._id}">${q.title}</option>`;
+                        return `
+                        <div class="glass p-5 rounded-2xl border border-slate-700 flex flex-col h-full">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-bold text-lg">${q.title}</h3>
+                                <span class="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 rounded border border-blue-500/30">${q.questions.length} Qs</span>
+                            </div>
+                            <p class="text-sm text-slate-400 mb-4 line-clamp-2">${q.description}</p>
+                            <div class="flex flex-wrap gap-2 mb-4">
+                                <span class="bg-slate-800 text-xs px-2 py-1 rounded"><i class="far fa-clock mr-1"></i>${q.duration}m</span>
+                                <span class="bg-slate-800 text-xs px-2 py-1 rounded"><i class="fas fa-bullseye mr-1"></i>${q.totalMarks} Marks</span>
+                            </div>
+                            <div class="mt-auto flex gap-2">
+                                <button onclick="openUploadQ('${q._id}')" class="flex-1 py-2 bg-pink-600/20 hover:bg-pink-600/40 border border-pink-500/50 text-pink-300 rounded text-sm transition-colors cursor-pointer text-center">Add Qs (CSV)</button>
+                                <button onclick="assignQuiz('${q._id}')" class="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 rounded text-sm transition-colors">Assign</button>
+                            </div>
+                        </div>
+                    `}).join('');
+                }
+            } catch(e){}
+        }
+
+        document.getElementById('bulkUploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading...';
+            
+            const formData = new FormData();
+            formData.append('file', document.getElementById('bulkCsv').files[0]);
+
+            try {
+                const res = await fetch('/api/admin/interns/bulk-upload', {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Successfully imported ${data.count} interns`);
+                    document.getElementById('bulkUploadModal').classList.add('hidden');
+                    document.getElementById('bulkUploadForm').reset();
+                    fetchInterns();
+                } else alert(data.message);
+            } catch(e){} finally { btn.disabled = false; btn.textContent = 'Upload & Parse'; }
+        });
+
+        document.getElementById('createQuizForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                title: document.getElementById('q_title').value,
+                description: document.getElementById('q_desc').value,
+                duration: document.getElementById('q_dur').value,
+                passingPercentage: document.getElementById('q_pass').value
+            };
+            try {
+                const res = await fetch('/api/admin/quizzes', {
+                    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if(data.success) {
+                    document.getElementById('createQuizModal').classList.add('hidden');
+                    document.getElementById('createQuizForm').reset();
+                    fetchQuizzes();
+                } else alert(data.message);
+            } catch(e){}
+        });
+
+        function openUploadQ(id) {
+            document.getElementById('uploadQ_quizId').value = id;
+            document.getElementById('uploadQModal').classList.remove('hidden');
+        }
+
+        document.getElementById('uploadQForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const qId = document.getElementById('uploadQ_quizId').value;
+            const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading...';
+            
+            const formData = new FormData();
+            formData.append('file', document.getElementById('q_csv').files[0]);
+
+            try {
+                const res = await fetch(`/api/admin/quizzes/${qId}/upload-questions`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: formData
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Successfully appended ${data.count} questions`);
+                    document.getElementById('uploadQModal').classList.add('hidden');
+                    document.getElementById('uploadQForm').reset();
+                    fetchQuizzes();
+                } else alert(data.message);
+            } catch(e){} finally { btn.disabled = false; btn.textContent = 'Upload Bank'; }
+        });
+
+        async function assignQuiz(id) {
+            const batch = prompt('Enter Batch ID to assign this quiz to (e.g., "Batch X"):');
+            if(!batch) return;
+            try {
+                const res = await fetch(`/api/admin/quizzes/${id}/assign`, {
+                    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json'}, body: JSON.stringify({ batch })
+                });
+                const data = await res.json();
+                if(data.success) alert(`Successfully assigned to ${batch}`);
+                else alert(data.message);
+            } catch(e){}
+        }
+
+        async function fetchResults() {
+            const qId = document.getElementById('resultQuizSelect').value;
+            if(!qId) return document.getElementById('resultsTableBody').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Please select a quiz.</td></tr>';
+            
+            try {
+                const res = await fetch(`/api/admin/results/${qId}`, { headers });
+                const json = await res.json();
+                if(json.success && json.data.length > 0) {
+                    document.getElementById('resultsTableBody').innerHTML = json.data.map(r => `
+                        <tr class="hover:bg-slate-800/40">
+                            <td class="p-4 font-bold text-blue-400">#${r.rank}</td>
+                            <td class="p-4 font-medium">${r.userId?.name || 'Unknown'}</td>
+                            <td class="p-4 text-sm text-slate-400">${r.userId?.batch || '-'}</td>
+                            <td class="p-4"><span class="font-bold text-lg">${r.score}</span> <span class="text-xs text-slate-400">/ ${r.totalMarks} (${r.percentage.toFixed(1)}%)</span></td>
+                            <td class="p-4">
+                                <span class="px-2 py-1 text-xs rounded border ${r.passed ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50' : 'bg-red-500/20 text-red-400 border-red-500/50'}">${r.passed ? 'Passed' : 'Failed'}</span>
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    document.getElementById('resultsTableBody').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">No submissions yet for this quiz.</td></tr>';
+                }
+            } catch(e){}
+        }
+
+        function logout() {
+            localStorage.removeItem('quizify_token');
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            window.location.href = '/login/admin';
+        }
+
+        fetchStats();
+    </script>
+</body>
+</html>

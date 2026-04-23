@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Scorecard | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; min-height: 100vh; }
+        .glass { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        
+        /* Circular Progress CSS */
+        .circular-chart { display: block; margin: 0 auto; max-width: 80%; max-height: 250px; }
+        .circle-bg { fill: none; stroke: #1e293b; stroke-width: 3.8; }
+        .circle { fill: none; stroke-width: 2.8; stroke-linecap: round; animation: progress 1s ease-out forwards; }
+        @keyframes progress { 0% { stroke-dasharray: 0 100; } }
+        .percentage { fill: #fff; font-family: sans-serif; font-size: 0.5em; text-anchor: middle; font-weight: bold; }
+        .pass-stroke { stroke: #10b981; }
+        .fail-stroke { stroke: #ef4444; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-8">
+
+    <div class="glass w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl border border-slate-700/50">
+        
+        <!-- Header -->
+        <div class="bg-slate-900 border-b border-slate-700 p-8 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-emerald-500"></div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">Performance Scorecard</h1>
+            <p class="text-slate-400 text-lg" id="quizTitle">Loading Exam Details...</p>
+        </div>
+
+        <div class="p-8 sm:p-12">
+            <div id="loader" class="flex flex-col items-center justify-center py-20">
+                <i class="fas fa-circle-notch fa-spin text-5xl text-blue-500 mb-4"></i>
+                <p class="text-slate-400">Decrypting results matrix...</p>
+            </div>
+
+            <div id="resultContent" class="hidden">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                    
+                    <!-- Chart Side -->
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-64 h-64">
+                            <svg viewBox="0 0 36 36" class="circular-chart text-emerald-500 w-full h-full drop-shadow-[0_0_15px_rgba(16,185,129,0.3)]" id="scoreChartSvg">
+                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path class="circle pass-stroke" id="scorePath" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <text x="18" y="20.35" class="percentage text-white" id="scorePercent">0%</text>
+                            </svg>
+                        </div>
+                        <div class="mt-6">
+                            <span id="passBadge" class="px-6 py-2 rounded-full font-bold uppercase tracking-wider text-sm shadow-lg">...</span>
+                        </div>
+                    </div>
+
+                    <!-- Details Side -->
+                    <div class="space-y-6">
+                        
+                        <div class="p-5 glass rounded-2xl border border-slate-700 bg-slate-800/40">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-slate-400 text-sm uppercase tracking-wide">Total Score</span>
+                                <i class="fas fa-trophy text-amber-500"></i>
+                            </div>
+                            <div class="text-3xl font-bold"><span id="metricScore" class="text-white">0</span> <span class="text-slate-500 text-xl font-normal">/ <span id="metricTotal">0</span></span></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="p-4 glass rounded-xl border border-slate-700 bg-slate-800/40">
+                                <div class="text-slate-400 text-xs uppercase tracking-wide mb-1">Time Elapsed</div>
+                                <div class="text-lg font-semibold"><span id="metricTime">-</span> <span class="text-sm font-normal text-slate-500">mins</span></div>
+                            </div>
+                            
+                            <div class="p-4 glass rounded-xl border border-slate-700 bg-slate-800/40">
+                                <div class="text-slate-400 text-xs uppercase tracking-wide mb-1">Passing Crit.</div>
+                                <div class="text-lg font-semibold"><span id="metricPassReq">-</span>%</div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-slate-700 bg-slate-900/50 mt-4 text-sm" id="violationWarningBox">
+                            <!-- Injected -->
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="mt-12 text-center pt-8 border-t border-slate-700">
+                    <button onclick="window.location.href='/dashboard/intern'" class="px-8 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-medium transition-colors border border-slate-600 shadow-md">Return to Dashboard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const attemptId = urlParams.get('attemptId');
+        const token = localStorage.getItem('quizify_token');
+
+        if(!token || !attemptId) window.location.href = '/login/intern';
+
+        async function fetchScore() {
+            try {
+                const res = await fetch(`/api/exam/attempt/${attemptId}/result`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const json = await res.json();
+                
+                if(json.success) {
+                    const data = json.data;
+                    document.getElementById('loader').classList.add('hidden');
+                    document.getElementById('resultContent').classList.remove('hidden');
+
+                    document.getElementById('quizTitle').textContent = data.quizId.title;
+                    
+                    // Metrics
+                    document.getElementById('metricScore').textContent = data.score;
+                    document.getElementById('metricTotal').textContent = data.totalMarks;
+                    document.getElementById('metricPassReq').textContent = data.quizId.passingPercentage;
+                    
+                    const timeTaken = Math.max(1, Math.round((new Date(data.submitTime) - new Date(data.startTime)) / 60000));
+                    document.getElementById('metricTime').textContent = timeTaken;
+
+                    // Chart & Badge
+                    const pct = data.percentage;
+                    document.getElementById('scorePercent').textContent = pct.toFixed(1) + '%';
+                    
+                    const path = document.getElementById('scorePath');
+                    path.setAttribute('stroke-dasharray', `${pct}, 100`);
+                    
+                    const badge = document.getElementById('passBadge');
+                    if(data.passed) {
+                        path.classList.add('pass-stroke');
+                        path.classList.remove('fail-stroke');
+                        document.getElementById('scoreChartSvg').classList.add('drop-shadow-[0_0_15px_rgba(16,185,129,0.3)]');
+                        document.getElementById('scoreChartSvg').classList.remove('text-emerald-500', 'text-red-500');
+                        document.getElementById('scoreChartSvg').style.color = '#10b981';
+                        
+                        badge.textContent = "PASSED";
+                        badge.className = "px-6 py-2 rounded-full font-bold uppercase tracking-wider text-sm shadow-[0_0_20px_rgba(16,185,129,0.4)] bg-emerald-500/20 text-emerald-400 border border-emerald-500";
+                    } else {
+                        path.classList.add('fail-stroke');
+                        path.classList.remove('pass-stroke');
+                        document.getElementById('scoreChartSvg').classList.add('drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]');
+                        document.getElementById('scoreChartSvg').style.color = '#ef4444';
+
+                        badge.textContent = "FAILED";
+                        badge.className = "px-6 py-2 rounded-full font-bold uppercase tracking-wider text-sm shadow-[0_0_20px_rgba(239,68,68,0.4)] bg-red-500/20 text-red-400 border border-red-500";
+                    }
+
+                    // Violations
+                    const vw = document.getElementById('violationWarningBox');
+                    if(data.violations > 0) {
+                        vw.innerHTML = `<i class="fas fa-exclamation-triangle text-amber-500 mr-2"></i><strong>Integrity Note:</strong> ${data.violations} proctoring violation(s) were recorded during this attempt.`;
+                        vw.parentElement.classList.remove('hidden');
+                    } else {
+                        vw.innerHTML = `<i class="fas fa-shield-check text-emerald-500 mr-2"></i><strong>Integrity Verified:</strong> Zero proctoring violations recorded.`;
+                    }
+
+                } else {
+                    document.getElementById('loader').innerHTML = `<p class="text-red-400">${json.message}</p>`;
+                }
+            } catch(e) {
+                document.getElementById('loader').innerHTML = `<p class="text-red-400">Failed to load scorecard.</p>`;
+            }
+        }
+
+        fetchScore();
+    </script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Interface | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: #f8fafc; height: 100vh; overflow: hidden; user-select: none; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        /* Prevent copy paste natively via CSS */
+        * { -webkit-user-select: none; -ms-user-select: none; user-select: none; }
+        input[type="text"], input[type="number"], textarea { user-select: text; }
+        
+        .nav-btn.answered { background-color: #10b981; border-color: #059669; color: white; }
+        .nav-btn.visited { background-color: #eab308; border-color: #ca8a04; color: white; }
+        .nav-btn.marked { background-color: #a855f7; border-color: #9333ea; color: white; }
+        .nav-btn.unvisited { background-color: #1e293b; border-color: #334155; color: #94a3b8; }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Pre-exam Instruction Screen -->
+    <div id="instructionScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900 p-6 overflow-y-auto">
+        <div class="max-w-2xl w-full glass rounded-2xl p-8 border border-blue-500/30 shadow-[0_0_50px_rgba(59,130,246,0.1)]">
+            <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400 mb-6 text-center">Exam Instructions</h1>
+            <div class="space-y-4 text-slate-300 text-sm mb-8">
+                <p><i class="fas fa-exclamation-triangle text-amber-400 mr-2"></i><strong>Anti-Cheat Active:</strong> Tab switching, exiting full-screen, and right-clicking are strictly monitored. 3 violations will trigger an auto-submit.</p>
+                <ul class="list-disc pl-5 space-y-2">
+                    <li>The clock will run continuously. If time expires, your exam is auto-submitted.</li>
+                    <li>Questions may be MCQ, Multiple-Select (MSQ), or Numerical. Note the negative marking format per question.</li>
+                    <li>You can mark questions for review and jump between them using the palette.</li>
+                    <li>Your progress is auto-saved every 30 seconds.</li>
+                </ul>
+                <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 grid grid-cols-2 gap-4 mt-6">
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase tracking-wide">Quiz Title</p>
+                        <p class="font-bold text-lg text-white" id="infoTitle">Loading...</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase tracking-wide">Duration</p>
+                        <p class="font-bold text-lg text-white"><span id="infoDur">-</span> Minutes</p>
+                    </div>
+                </div>
+            </div>
+            <button id="startBtn" onclick="initExam()" class="w-full py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold text-lg shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-1">I Accept Rules — Start Exam</button>
+        </div>
+    </div>
+
+    <!-- Top Bar -->
+    <header class="glass h-16 flex items-center justify-between px-6 border-b border-slate-800 flex-shrink-0 z-10">
+        <div class="font-bold text-lg text-blue-400 tracking-wide" id="examTitle">Quizify Engine</div>
+        <div class="flex items-center gap-6">
+            <div id="violationWarning" class="hidden px-3 py-1 bg-red-500/20 border border-red-500 text-red-400 rounded-md text-xs font-bold animate-pulse">
+                Violation! (<span id="vCount">0</span>/3)
+            </div>
+            <div class="flex items-center text-xl font-mono border border-slate-600 bg-slate-900 rounded-lg px-4 py-1.5 shadow-inner">
+                <i class="far fa-clock text-slate-400 mr-3 hidden sm:inline"></i>
+                <span id="timerDisplay" class="font-bold text-emerald-400">00:00:00</span>
+            </div>
+            <button onclick="submitPrompt()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-lg font-bold text-sm shadow-lg shadow-emerald-600/30 transition-colors">FINISH EXAM</button>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Main Question Area -->
+        <main class="flex-1 flex flex-col p-4 sm:p-8 overflow-y-auto bg-slate-950 relative">
+            <div id="qContainer" class="max-w-4xl w-full mx-auto hidden pb-24">
+                
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Question <span id="currentQNum">1</span></h2>
+                    <div class="flex gap-3 text-xs font-bold border border-slate-700 bg-slate-900 rounded-lg p-2 px-3 shadow-inner">
+                        <span class="text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">Marks: +<span id="currentQMarks">1</span></span>
+                        <span class="text-red-400 bg-red-400/10 px-2 py-0.5 rounded">Neg: -<span id="currentQNeg">0</span></span>
+                        <span id="currentQType" class="text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded uppercase">MCQ</span>
+                    </div>
+                </div>
+
+                <!-- Text -->
+                <div class="glass p-6 md:p-8 rounded-2xl mb-8 shadow-xl text-lg leading-relaxed border-t border-t-white/10" id="currentQText">
+                    Loading question...
+                </div>
+
+                <!-- Options / Input form -->
+                <div id="optionsContainer" class="space-y-4">
+                    <!-- Injected by JS -->
+                </div>
+            </div>
+
+            <!-- Validation visualizer -->
+            <div id="savingToast" class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-800/80 backdrop-blur border border-slate-700 text-xs px-4 py-2 rounded-full text-slate-400 flex items-center gap-2 opacity-0 transition-opacity">
+                <i class="fas fa-circle-notch fa-spin text-blue-500"></i> Auto-saving...
+            </div>
+            
+            <!-- Bottom Navigation -->
+            <div class="fixed bottom-0 left-0 right-0 sm:right-72 glass border-t border-slate-800 p-4 px-6 flex justify-between items-center z-10">
+                <button onclick="prevQuestion()" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg font-medium transition-colors"><i class="fas fa-chevron-left mr-2"></i> Previous</button>
+                <label class="flex items-center gap-2 cursor-pointer max-w-fit px-4 py-2 bg-purple-900/40 border border-purple-500/30 text-purple-300 rounded-lg hover:bg-purple-900/60 transition-colors">
+                    <input type="checkbox" id="markReviewCmd" onclick="toggleReviewMark()" class="form-checkbox bg-slate-900 border-purple-500 rounded text-purple-600 focus:ring-0 w-4 h-4">
+                    <span class="text-sm font-semibold select-none">Mark for Review</span>
+                </label>
+                <button onclick="nextQuestion()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium shadow-lg shadow-blue-600/30 transition-colors">Next <i class="fas fa-chevron-right ml-2"></i></button>
+            </div>
+        </main>
+
+        <!-- Right Side Palette -->
+        <aside class="w-72 glass border-l border-slate-800 flex flex-col hidden sm:flex z-20 shadow-2xl">
+            <div class="p-4 border-b border-slate-800">
+                <h3 class="font-bold tracking-wide text-slate-300"><i class="fas fa-th-large mr-2"></i> Navigation Palette</h3>
+            </div>
+            
+            <div class="p-4 grid grid-cols-4 gap-2 overflow-y-auto" id="paletteGrid">
+                <!-- Buttons injected by JS -->
+            </div>
+
+            <div class="p-4 mt-auto border-t border-slate-800 bg-slate-900/50">
+                <div class="grid grid-cols-2 gap-y-3 gap-x-2 text-xs text-slate-400 font-medium">
+                    <div class="flex items-center"><div class="w-4 h-4 rounded bg-emerald-500 mr-2"></div> Answered</div>
+                    <div class="flex items-center"><div class="w-4 h-4 rounded bg-purple-500 mr-2"></div> Marked</div>
+                    <div class="flex items-center"><div class="w-4 h-4 rounded bg-amber-500 mr-2"></div> Visited</div>
+                    <div class="flex items-center"><div class="w-4 h-4 rounded bg-slate-800 border border-slate-600 mr-2"></div> Unvisited</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Submit Modal -->
+    <div id="submitModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="glass w-full max-w-md rounded-2xl border border-slate-600 p-8 text-center shadow-[0_0_100px_rgba(0,0,0,0.8)]">
+            <i class="fas fa-flag-checkered text-5xl text-emerald-500 mb-4 animate-bounce"></i>
+            <h2 class="text-2xl font-bold mb-2">Ready to Submit?</h2>
+            <p class="text-slate-400 mb-6 text-sm">You won't be able to change your answers after submission.</p>
+            
+            <div class="grid grid-cols-2 gap-4 mb-8 text-left bg-slate-900/80 p-4 rounded-xl border border-slate-700">
+                <div><span class="text-slate-500 text-xs">Answered</span><p class="font-bold text-lg text-emerald-400" id="summAns">0</p></div>
+                <div><span class="text-slate-500 text-xs">Unanswered</span><p class="font-bold text-lg text-amber-400" id="summUnans">0</p></div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="document.getElementById('submitModal').classList.add('hidden')" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-medium transition-colors">Cancel</button>
+                <button onclick="finalizeExam('submitted')" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold uppercase tracking-wide shadow-lg shadow-emerald-500/30 hover:scale-105 transition-all">Submit Now</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --------- Engine State ---------
+        const urlParams = new URLSearchParams(window.location.search);
+        const quizId = urlParams.get('quizId');
+        const token = localStorage.getItem('quizify_token');
+        if(!token || !quizId) window.location.href = '/login/intern';
+
+        let attemptId = null;
+        let quizMeta = null;
+        let questions = [];
+        let currIdx = 0;
+        
+        let responses = {}; // Key: questionId, Value: selectedAnswer (array for MSQ)
+        let statusMap = {}; // Key: questionId, Value: 'unvisited'|'visited'|'answered'|'marked'
+        
+        let timeRemaining = 0; // seconds
+        let timerInterval = null;
+        let autoSaveInterval = null;
+
+        // Anti cheat
+        let violations = 0;
+        const MAX_VIOLATIONS = 3;
+
+        // Security block right click & copy
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('copy', e => { e.preventDefault(); registerViolation(); });
+        document.addEventListener('visibilitychange', () => {
+            if(document.visibilityState === 'hidden' && attemptId) registerViolation();
+        });
+
+        // 1. Fetch initial quiz info for instruction page
+        async function fetchPreExamInfo() {
+            try {
+                // In a real app we might just have a GET /api/quiz/:id but we'll use the START endpoint 
+                // and handle the attempt creation on clicking Start. 
+                // Actually, our API /start creates attempt immediately. Let's do that when they click Start.
+                // For now, let's fetch generic assignments to cross reference.
+                const res = await fetch('/api/user/assignments', { headers: {'Authorization': `Bearer ${token}`} });
+                const json = await res.json();
+                if(json.success && json.data.upcoming.length > 0) {
+                    const matched = json.data.upcoming.find(q => q._id === quizId);
+                    if(matched) {
+                        document.getElementById('infoTitle').textContent = matched.title;
+                        document.getElementById('infoDur').textContent = matched.duration;
+                        document.getElementById('examTitle').textContent = matched.title;
+                    }
+                }
+            } catch(e){}
+        }
+
+        fetchPreExamInfo();
+
+        // 2. Start Exam
+        async function initExam() {
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Setting up secure environment...';
+            
+            try {
+                // Go full screen
+                const elem = document.documentElement;
+                if(elem.requestFullscreen) { elem.requestFullscreen().catch(()=>{}); }
+
+                const res = await fetch(`/api/exam/${quizId}/start`, {
+                    method: 'POST', headers: {'Authorization': `Bearer ${token}`}
+                });
+                const json = await res.json();
+
+                if(json.success) {
+                    attemptId = json.data.attemptId;
+                    quizMeta = json.data.quiz;
+                    questions = quizMeta.questions;
+                    
+                    // Init State
+                    questions.forEach((q, i) => {
+                        const id = q._id.toString();
+                        // See if already answered (resume)
+                        statusMap[id] = 'unvisited';
+                    });
+
+                    timeRemaining = quizMeta.duration * 60;
+
+                    // Build UI
+                    document.getElementById('instructionScreen').classList.add('hidden');
+                    document.getElementById('qContainer').classList.remove('hidden');
+                    buildPalette();
+                    
+                    // Start Timers
+                    timerInterval = setInterval(tickTimer, 1000);
+                    autoSaveInterval = setInterval(autoSave, 30000); // 30s
+                    
+                    // Render first
+                    renderQuestion(0);
+                    
+                } else alert(json.message);
+            } catch(e){ alert('Failed to launch exam engine.'); }
+        }
+
+        // 3. Timers & Auto Save
+        function tickTimer() {
+            if(timeRemaining <= 0) {
+                clearInterval(timerInterval);
+                finalizeExam('auto-submitted');
+                return;
+            }
+            timeRemaining--;
+            const h = Math.floor(timeRemaining/3600);
+            const m = Math.floor((timeRemaining%3600)/60);
+            const s = timeRemaining%60;
+            document.getElementById('timerDisplay').textContent = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+            if(timeRemaining < 300) document.getElementById('timerDisplay').classList.replace('text-emerald-400', 'text-red-500'); // Last 5 mins
+        }
+
+        async function autoSave(isFinal = false, statusStr = 'in-progress') {
+            if(!attemptId) return;
+            const payloadResponses = Object.keys(responses).map(qid => ({
+                questionId: qid, selectedAnswer: responses[qid]
+            }));
+
+            const pl = { responses: payloadResponses, violations, status: statusStr };
+            
+            const toast = document.getElementById('savingToast');
+            if(!isFinal) { toast.style.opacity = 1; }
+
+            try {
+                const ep = isFinal ? `/api/exam/attempt/${attemptId}/submit` : `/api/exam/attempt/${attemptId}/auto-save`;
+                const method = isFinal ? 'POST' : 'PATCH';
+                const res = await fetch(ep, {
+                    method: method,
+                    headers: {'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json'},
+                    body: JSON.stringify(pl)
+                });
+                const json = await res.json();
+                
+                if(!isFinal) { setTimeout(() => toast.style.opacity = 0, 1500); }
+                if(isFinal && json.success) {
+                    // Navigate to feedback loop!
+                    window.location.href = `/feedback?attemptId=${attemptId}&quizId=${quizId}`;
+                }
+            } catch(e){}
+        }
+
+        // 4. Cheat Guard
+        function registerViolation() {
+            violations++;
+            document.getElementById('vCount').textContent = violations;
+            const vw = document.getElementById('violationWarning');
+            vw.classList.remove('hidden');
+            
+            setTimeout(() => { if(violations < MAX_VIOLATIONS) vw.classList.add('hidden'); }, 3000);
+
+            if(violations >= MAX_VIOLATIONS) {
+                alert("Security Violation: Maximum threshold reached. Exam will be auto-submitted.");
+                finalizeExam('auto-submitted');
+            } else {
+                alert(`Security Violation Detected! (${violations}/${MAX_VIOLATIONS})\nDo not leave the window or use unauthorized shortcuts.`);
+            }
+        }
+
+        // 5. Render Core
+        function buildPalette() {
+            document.getElementById('paletteGrid').innerHTML = questions.map((q, i) => `
+                <button id="palBtn_${i}" onclick="jumpTo(${i})" class="nav-btn unvisited h-10 w-full rounded flex items-center justify-center font-bold text-sm shadow-sm transition-all shadow-[inset_0_1px_rgba(255,255,255,0.1)] hover:brightness-110">
+                    ${i + 1}
+                </button>
+            `).join('');
+        }
+
+        function syncPalette(idx) {
+            const id = questions[idx]._id.toString();
+            const btn = document.getElementById(`palBtn_${idx}`);
+            btn.className = `nav-btn ${statusMap[id]} h-10 w-full rounded flex items-center justify-center font-bold text-sm shadow-sm transition-all scale-100 hover:scale-105 shadow-[inset_0_1px_rgba(255,255,255,0.1)] border`;
+            
+            // Highlight current
+            if(idx === currIdx) {
+                btn.style.outline = '2px solid white';
+                btn.style.outlineOffset = '2px';
+            } else {
+                btn.style.outline = 'none';
+            }
+        }
+
+        function renderQuestion(idx) {
+            currIdx = idx;
+            const q = questions[idx];
+            const id = q._id.toString();
+
+            // Update status if unvisited
+            if(statusMap[id] === 'unvisited') {
+                statusMap[id] = 'visited';
+            }
+
+            document.getElementById('currentQNum').textContent = idx + 1;
+            document.getElementById('currentQMarks').textContent = q.marks;
+            document.getElementById('currentQNeg').textContent = q.negativeMarks;
+            document.getElementById('currentQType').textContent = q.type.toUpperCase();
+            document.getElementById('currentQText').innerHTML = q.questionText.replace(/\n/g, '<br>');
+
+            const ctn = document.getElementById('optionsContainer');
+            
+            if(q.type === 'mcq') {
+                ctn.innerHTML = q.options.map(opt => `
+                    <label class="flex items-start p-4 rounded-xl border ${responses[id] === opt.label ? 'bg-blue-600/20 border-blue-500' : 'bg-slate-800/60 border-slate-700 hover:bg-slate-800 focus-within:border-blue-500'} cursor-pointer transition-all">
+                        <input type="radio" name="${id}" value="${opt.label}" class="mt-1 w-5 h-5 accent-blue-500 cursor-pointer" 
+                            onchange="recordResponse('${id}', '${opt.label}')" ${responses[id] === opt.label ? 'checked' : ''}>
+                        <div class="ml-4">
+                            <span class="font-bold inline-block w-6 h-6 rounded-full bg-slate-700 text-xs text-center leading-6 mr-2 text-white">${opt.label}</span>
+                            <span class="text-slate-200 align-middle">${opt.text}</span>
+                        </div>
+                    </label>
+                `).join('');
+            } else if(q.type === 'msq') {
+                const arr = Array.isArray(responses[id]) ? responses[id] : [];
+                ctn.innerHTML = q.options.map(opt => `
+                    <label class="flex items-start p-4 rounded-xl border ${arr.includes(opt.label) ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-800/60 border-slate-700 hover:bg-slate-800'} cursor-pointer transition-all">
+                        <input type="checkbox" name="${id}" value="${opt.label}" class="mt-1 w-5 h-5 accent-indigo-500 cursor-pointer rounded" 
+                            onchange="recordResponseMSQ('${id}', '${opt.label}', this.checked)" ${arr.includes(opt.label) ? 'checked' : ''}>
+                        <div class="ml-4">
+                            <span class="font-bold inline-block w-6 h-6 rounded bg-slate-700 text-xs text-center leading-6 mr-2 text-white">${opt.label}</span>
+                            <span class="text-slate-200 align-middle">${opt.text}</span>
+                        </div>
+                    </label>
+                `).join('');
+            } else if(q.type === 'nat') {
+                ctn.innerHTML = `
+                    <div class="p-6 bg-slate-800/60 border border-slate-700 rounded-xl">
+                        <label class="block text-slate-400 text-sm font-bold mb-3 uppercase tracking-wider">Numerical Value</label>
+                        <input type="number" step="any" oninput="recordResponseNAT('${id}', this.value)" value="${responses[id] || ''}" class="w-full sm:w-1/2 bg-slate-900 border border-slate-600 rounded-lg px-6 py-4 text-white text-2xl font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors" placeholder="e.g. 42.5">
+                    </div>
+                `;
+            }
+
+            // Sync all palette buttons visually
+            for(let i=0; i<questions.length; i++) syncPalette(i);
+            
+            // Mark review box sync
+            document.getElementById('markReviewCmd').checked = statusMap[id] === 'marked';
+        }
+
+        // Option Handlers
+        function recordResponse(qId, val) {
+            responses[qId] = val;
+            if(statusMap[qId] !== 'marked') statusMap[qId] = 'answered';
+            syncPalette(currIdx);
+        }
+        
+        function recordResponseMSQ(qId, val, isChecked) {
+            let arr = Array.isArray(responses[qId]) ? responses[qId] : [];
+            if(isChecked) arr.push(val);
+            else arr = arr.filter(x => x !== val);
+            
+            if(arr.length === 0) {
+                delete responses[qId];
+                if(statusMap[qId] !== 'marked') statusMap[qId] = 'visited';
+            } else {
+                responses[qId] = arr;
+                if(statusMap[qId] !== 'marked') statusMap[qId] = 'answered';
+            }
+            syncPalette(currIdx);
+        }
+
+        function recordResponseNAT(qId, val) {
+            if(val.trim() === '') {
+                delete responses[qId];
+                if(statusMap[qId] !== 'marked') statusMap[qId] = 'visited';
+            } else {
+                responses[qId] = val;
+                if(statusMap[qId] !== 'marked') statusMap[qId] = 'answered';
+            }
+            syncPalette(currIdx);
+        }
+
+        function toggleReviewMark() {
+            const id = questions[currIdx]._id.toString();
+            const chk = document.getElementById('markReviewCmd').checked;
+            
+            if(chk) {
+                statusMap[id] = 'marked';
+            } else {
+                statusMap[id] = responses[id] ? 'answered' : 'visited';
+            }
+            syncPalette(currIdx);
+        }
+
+        // Navigation
+        function nextQuestion() { if(currIdx < questions.length - 1) renderQuestion(currIdx + 1); }
+        function prevQuestion() { if(currIdx > 0) renderQuestion(currIdx - 1); }
+        function jumpTo(idx) { renderQuestion(idx); }
+
+        // 6. Submit Flow
+        function submitPrompt() {
+            let ansCount = Object.keys(responses).length;
+            document.getElementById('summAns').textContent = ansCount;
+            document.getElementById('summUnans').textContent = questions.length - ansCount;
+            document.getElementById('submitModal').classList.remove('hidden');
+        }
+
+        function finalizeExam(statusStr) {
+            document.getElementById('submitModal').innerHTML = '<div class="glass w-full max-w-md rounded-2xl border border-blue-500 p-8 text-center"><i class="fas fa-spinner fa-spin text-5xl text-blue-500 mb-6"></i><h2 class="text-2xl font-bold">Encrypting & Submitting...</h2></div>';
+            clearInterval(timerInterval);
+            clearInterval(autoSaveInterval);
+            // Execute final post
+            autoSave(true, statusStr);
+        }
+
+    </script>
+</body>
+</html>

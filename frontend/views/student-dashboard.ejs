@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Intern Dashboard | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .tab-btn.active { border-bottom: 2px solid #3b82f6; color: #3b82f6; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <nav class="glass sticky top-0 z-50 p-4 border-b border-slate-700 shadow-lg">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-graduation-cap text-blue-500 text-xl"></i>
+                <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-400">Quizify Space</h1>
+            </div>
+            <div class="flex items-center gap-4 text-sm font-medium">
+                <span id="userName" class="text-slate-300">Welcome, Intern</span>
+                <span id="userBatch" class="bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded border border-indigo-500/30">Batch -</span>
+                <button onclick="logout()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded transition-colors border border-slate-600"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto w-full p-6">
+        
+        <div class="flex gap-6 border-b border-slate-700 mb-8 overflow-x-auto">
+            <button class="tab-btn active pb-3 px-2 font-medium" onclick="switchTab('assigned')">My Quizzes</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400" onclick="switchTab('history')">Result History</button>
+        </div>
+
+        <!-- Assigned Tab -->
+        <div id="tab-assigned" class="tab-content transition-opacity duration-300">
+            <h2 class="text-2xl font-semibold mb-6 flex items-center"><i class="fas fa-book-open text-blue-400 mr-2"></i> Assigned to You</h2>
+            
+            <div id="upcomingQuizzes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+                <!-- Populated by JS -->
+            </div>
+
+            <h2 class="text-xl font-semibold mb-6 flex items-center text-slate-400"><i class="fas fa-check-circle mr-2"></i> Completed Quizzes</h2>
+            <div id="completedQuizzes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 opacity-80">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="tab-history" class="tab-content hidden">
+            <h2 class="text-2xl font-semibold mb-6 flex items-center"><i class="fas fa-chart-bar text-indigo-400 mr-2"></i> Performance History</h2>
+            <div class="glass rounded-xl overflow-hidden shadow-xl border border-slate-700">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800/80 border-b border-slate-700">
+                        <tr><th class="p-4 text-sm font-semibold text-slate-300">Quiz Title</th><th class="p-4 text-sm font-semibold text-slate-300">Submitted On</th><th class="p-4 text-sm font-semibold text-slate-300">Score</th><th class="p-4 text-sm font-semibold text-slate-300">Status</th><th class="p-4 text-sm font-semibold text-slate-300">Action</th></tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-700/50">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const token = localStorage.getItem('quizify_token');
+        if(!token) window.location.href = '/login/intern';
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-blue-400');
+                btn.classList.add('text-slate-400');
+            });
+            event.currentTarget.classList.add('active', 'text-blue-400');
+            event.currentTarget.classList.remove('text-slate-400');
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            if(tabId === 'history') fetchHistory();
+        }
+
+        async function init() {
+            try {
+                // Get profile
+                const pRes = await fetch('/api/user/profile', { headers });
+                const pData = await pRes.json();
+                if(pData.success) {
+                    document.getElementById('userName').textContent = "Hi, " + pData.data.name.split(' ')[0];
+                    document.getElementById('userBatch').textContent = pData.data.batch || 'No Batch';
+                }
+
+                // Get assignments
+                const aRes = await fetch('/api/user/assignments', { headers });
+                const aData = await aRes.json();
+                if(aData.success) {
+                    const { upcoming, completed } = aData.data;
+
+                    document.getElementById('upcomingQuizzes').innerHTML = upcoming.map(q => `
+                        <div class="glass p-6 rounded-2xl border border-blue-500/30 flex flex-col h-full transform transition hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/20">
+                            <div class="mb-4">
+                                <span class="bg-blue-600/20 text-blue-300 text-xs px-2 py-1 rounded-full uppercase tracking-wider font-bold mb-2 inline-block shadow-[0_0_10px_rgba(59,130,246,0.3)]">Active Now</span>
+                                <h3 class="font-bold text-xl text-white mt-1">${q.title}</h3>
+                            </div>
+                            <p class="text-sm text-slate-400 mb-6 flex-grow">${q.description}</p>
+                            <div class="flex gap-4 mb-6 text-sm font-medium">
+                                <div class="bg-slate-800/80 rounded p-2 flex-1 text-center"><p class="text-slate-400 text-xs">Duration</p><p class="text-white">${q.duration} min</p></div>
+                                <div class="bg-slate-800/80 rounded p-2 flex-1 text-center"><p class="text-slate-400 text-xs">Marks</p><p class="text-white">${q.totalMarks}</p></div>
+                            </div>
+                            <button onclick="startExam('${q._id}')" class="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl font-bold text-white shadow-lg transition-all">Launch Exam Hub <i class="fas fa-arrow-right ml-2 relative top-[1px]"></i></button>
+                        </div>
+                    `).join('') || '<p class="text-slate-400 italic">No assigned quizzes available right now. Take a breather!</p>';
+
+                    document.getElementById('completedQuizzes').innerHTML = completed.map(c => `
+                        <div class="glass p-5 rounded-2xl border border-slate-700 bg-slate-800/30 grayscale-[20%]">
+                            <h3 class="font-semibold text-lg text-slate-300 mb-1">${c.quiz.title}</h3>
+                            <div class="flex justify-between items-center mt-4">
+                                <span class="text-xs bg-slate-800 text-slate-400 px-2 py-1 rounded"><i class="fas fa-info-circle mr-1"></i>Attempted</span>
+                                <a href="/scorecard?attemptId=${c.attempt._id}" class="text-sm text-indigo-400 hover:text-indigo-300 font-medium">View Result</a>
+                            </div>
+                        </div>
+                    `).join('') || '<p class="text-slate-500 text-sm">You haven\'t completed any quizzes yet.</p>';
+                }
+            } catch(e){}
+        }
+
+        async function fetchHistory() {
+            try {
+                const res = await fetch('/api/user/results', { headers });
+                const json = await res.json();
+                if(json.success && json.data.length > 0) {
+                    document.getElementById('historyTableBody').innerHTML = json.data.map(p => `
+                        <tr class="hover:bg-slate-800/40">
+                            <td class="p-4 font-medium">${p.quizId?.title || 'Deleted Quiz'}</td>
+                            <td class="p-4 text-slate-400 text-sm">${new Date(p.submitTime || p.updatedAt).toLocaleString()}</td>
+                            <td class="p-4"><span class="font-bold text-lg">${p.score}</span><span class="text-xs text-slate-400 ml-1">/ ${p.totalMarks} (${parseFloat(p.percentage).toFixed(1)}%)</span></td>
+                            <td class="p-4"><span class="px-2 py-1 text-xs rounded border ${p.passed ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50' : 'bg-red-500/20 text-red-400 border-red-500/50'}">${p.passed ? 'Passed' : 'Failed'}</span></td>
+                            <td class="p-4"><a href="/scorecard?attemptId=${p._id}" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 rounded text-xs font-medium transition-colors">Scorecard</a></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">No submission history found.</td></tr>';
+                }
+            } catch(e){}
+        }
+
+        function startExam(quizId) {
+            // Open in new tab/window for forced full screen feeling
+            window.open(`/exam?quizId=${quizId}`, '_blank');
+        }
+
+        function logout() {
+            localStorage.removeItem('quizify_token');
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            window.location.href = '/login/intern';
+        }
+
+        init();
+    </script>
+</body>
+</html>

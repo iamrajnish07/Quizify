@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Exam Feedback | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #fff; min-height: 100vh; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .star-rating input { display: none; }
+        .star-rating label { font-size: 2rem; color: #475569; cursor: pointer; transition: color 0.2s; }
+        .star-rating label:hover, .star-rating label:hover ~ label, .star-rating input:checked ~ label { color: #eab308; }
+        .star-rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-6 bg-gradient-to-t from-slate-900 to-slate-800">
+    <div class="glass p-10 rounded-3xl w-full max-w-2xl shadow-2xl border border-blue-500/20 text-center">
+        
+        <i class="fas fa-check-circle text-6xl text-emerald-400 mb-6 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)]"></i>
+        <h1 class="text-3xl font-bold mb-2">Exam Successfully Submitted!</h1>
+        <p class="text-slate-400 mb-8">Before you view your results, please provide mandatory feedback to help us improve.</p>
+
+        <form id="feedbackForm" class="text-left space-y-6">
+            <div id="errorBox" class="hidden mb-4 p-3 bg-red-500/20 border border-red-500/50 text-red-200 rounded-lg text-sm"></div>
+
+            <!-- Overall Rating -->
+            <div class="bg-slate-800/50 p-5 rounded-2xl border border-slate-700">
+                <label class="block text-sm font-semibold mb-2">Overall Experience <span class="text-red-400">*</span></label>
+                <div class="star-rating" id="rating-overall">
+                    <input type="radio" id="o5" name="overall" value="5" required/><label for="o5"><i class="fas fa-star px-1"></i></label>
+                    <input type="radio" id="o4" name="overall" value="4"/><label for="o4"><i class="fas fa-star px-1"></i></label>
+                    <input type="radio" id="o3" name="overall" value="3"/><label for="o3"><i class="fas fa-star px-1"></i></label>
+                    <input type="radio" id="o2" name="overall" value="2"/><label for="o2"><i class="fas fa-star px-1"></i></label>
+                    <input type="radio" id="o1" name="overall" value="1"/><label for="o1"><i class="fas fa-star px-1"></i></label>
+                </div>
+            </div>
+
+            <!-- Difficulty & Content -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-800/50 p-5 rounded-2xl border border-slate-700">
+                    <label class="block text-sm font-semibold mb-2">Content Quality <span class="text-red-400">*</span></label>
+                    <div class="star-rating block" id="rating-content">
+                        <input type="radio" id="c5" name="content" value="5" required/><label for="c5" class="text-3xl"><i class="fas fa-star px-1"></i></label>
+                        <input type="radio" id="c4" name="content" value="4"/><label for="c4" class="text-3xl"><i class="fas fa-star px-1"></i></label>
+                        <input type="radio" id="c3" name="content" value="3"/><label for="c3" class="text-3xl"><i class="fas fa-star px-1"></i></label>
+                        <input type="radio" id="c2" name="content" value="2"/><label for="c2" class="text-3xl"><i class="fas fa-star px-1"></i></label>
+                        <input type="radio" id="c1" name="content" value="1"/><label for="c1" class="text-3xl"><i class="fas fa-star px-1"></i></label>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/50 p-5 rounded-2xl border border-slate-700">
+                    <label class="block text-sm font-semibold mb-2">Difficulty Assessment <span class="text-red-400">*</span></label>
+                    <div class="flex flex-col gap-2 mt-3">
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="difficulty" value="5" required class="accent-blue-500"> Very Hard</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="difficulty" value="3" class="accent-blue-500"> Just Right</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="difficulty" value="1" class="accent-blue-500"> Too Easy</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fairness -->
+            <div class="bg-slate-800/50 p-5 rounded-2xl border border-slate-700">
+                <label class="block text-sm font-semibold mb-3">Was the exam fair regarding the syllabus?</label>
+                <select id="fairness" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 outline-none focus:border-blue-500 transition-colors">
+                    <option value="">-- Select an option --</option>
+                    <option value="Yes">Yes, absolutely</option>
+                    <option value="Neutral">Neutral</option>
+                    <option value="No">No, out of syllabus</option>
+                </select>
+            </div>
+
+            <!-- Suggestions -->
+            <div class="bg-slate-800/50 p-5 rounded-2xl border border-slate-700">
+                <label class="block text-sm font-semibold mb-2">Suggestions for Improvement</label>
+                <textarea id="suggestions" rows="3" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 outline-none focus:border-blue-500 transition-colors placeholder-slate-600" placeholder="Did you face any technical issues? Were questions clear?"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 rounded-xl font-bold text-lg shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-1 mt-6">Submit Feedback & Reveal Score</button>
+        </form>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const attemptId = urlParams.get('attemptId');
+        const token = localStorage.getItem('quizify_token');
+
+        if(!token || !attemptId) window.location.href = '/login/intern';
+
+        document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            btn.disabled = true;
+
+            const payload = {
+                attemptId: attemptId,
+                overallRating: document.querySelector('input[name="overall"]:checked').value,
+                contentQuality: document.querySelector('input[name="content"]:checked').value,
+                difficultyLevel: document.querySelector('input[name="difficulty"]:checked').value,
+                fairness: document.getElementById('fairness').value,
+                suggestions: document.getElementById('suggestions').value
+            };
+
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                if(data.success || data.message.includes('already submitted')) {
+                    // Redirect to scorecard
+                    window.location.href = `/scorecard?attemptId=${attemptId}`;
+                } else {
+                    throw new Error(data.message || 'Failed to submit feedback');
+                }
+            } catch(e) {
+                const errBox = document.getElementById('errorBox');
+                errBox.textContent = e.message;
+                errBox.classList.remove('hidden');
+                btn.innerHTML = 'Submit Feedback & Reveal Score';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

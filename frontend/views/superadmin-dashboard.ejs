@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SuperAdmin Dashboard | Quizify Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #fff; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .tab-btn.active { border-bottom: 2px solid #a855f7; color: #a855f7; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <!-- Navbar -->
+    <nav class="glass sticky top-0 z-50 p-4 border-b border-slate-700">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-crown text-purple-500 text-xl"></i>
+                <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">Quizify SuperAdmin</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="logout()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm transition-colors border border-slate-600">Logout <i class="fas fa-sign-out-alt ml-1"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-6">
+        
+        <!-- Tabs -->
+        <div class="flex gap-6 border-b border-slate-700 mb-8 overflow-x-auto">
+            <button class="tab-btn active pb-3 px-2 font-medium transition-colors" onclick="switchTab('overview')"><i class="fas fa-chart-pie mr-2"></i>Overview</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400 hover:text-slate-200 transition-colors" onclick="switchTab('admins')"><i class="fas fa-user-shield mr-2"></i>Admins</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400 hover:text-slate-200 transition-colors" onclick="switchTab('activity')"><i class="fas fa-history mr-2"></i>Activity Log</button>
+            <button class="tab-btn pb-3 px-2 font-medium text-slate-400 hover:text-slate-200 transition-colors" onclick="switchTab('settings')"><i class="fas fa-cog mr-2"></i>Settings</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="tab-overview" class="tab-content transition-opacity duration-300">
+            <h2 class="text-2xl font-semibold mb-6">Platform Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8" id="statsGrid">
+                <div class="glass p-6 rounded-2xl animate-pulse"><div class="h-16 bg-slate-700 rounded mb-2"></div></div>
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Admins Tab -->
+        <div id="tab-admins" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-semibold">Admin Management</h2>
+                <button onclick="document.getElementById('addAdminModal').classList.remove('hidden')" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-lg text-sm font-medium transition-colors"><i class="fas fa-plus mr-2"></i>Add Admin</button>
+            </div>
+            <div class="glass rounded-xl overflow-hidden shadow-xl border border-slate-700">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800/80 border-b border-slate-700">
+                        <tr><th class="p-4 text-sm font-semibold text-slate-300">Name</th><th class="p-4 text-sm font-semibold text-slate-300">Email</th><th class="p-4 text-sm font-semibold text-slate-300">Phone</th><th class="p-4 text-sm font-semibold text-slate-300">Status</th><th class="p-4 text-sm font-semibold text-slate-300">Actions</th></tr>
+                    </thead>
+                    <tbody id="adminsTableBody" class="divide-y divide-slate-700/50">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Activity Tab -->
+        <div id="tab-activity" class="tab-content hidden">
+            <h2 class="text-2xl font-semibold mb-6">Recent User Activity</h2>
+            <div class="glass rounded-xl p-6 border border-slate-700">
+                <ul id="activityList" class="space-y-4">
+                    <!-- Populated by JS -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="tab-content hidden">
+            <h2 class="text-2xl font-semibold mb-6">System Settings</h2>
+            <div class="glass rounded-xl p-6 border border-slate-700 max-w-2xl">
+                <p class="text-slate-400 mb-4">SuperAdmin settings are currently read-only. For environment changes, update the backend <code>.env</code> file.</p>
+                <div class="space-y-3">
+                    <div class="flex justify-between p-3 bg-slate-800/50 rounded-lg"><span>Database Connection</span><span class="text-emerald-400 font-mono text-sm">mongodb://localhost:27017</span></div>
+                    <div class="flex justify-between p-3 bg-slate-800/50 rounded-lg"><span>Auth Type</span><span class="text-blue-400 font-mono text-sm">JWT Bearer</span></div>
+                    <div class="flex justify-between p-3 bg-slate-800/50 rounded-lg"><span>Role Hierarchy</span><span class="text-purple-400 font-mono text-sm">SuperAdmin &rarr; Admin &rarr; Intern</span></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add Admin Modal -->
+    <div id="addAdminModal" class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 tracking-wide">
+        <div class="glass w-full max-w-md rounded-2xl border border-slate-600 shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-700 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-purple-400">Add New Administrator</h3>
+                <button onclick="document.getElementById('addAdminModal').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="addAdminForm" class="p-5 space-y-4 overflow-y-auto">
+                <div><label class="block text-sm mb-1 text-slate-300">Name</label><input type="text" id="a_name" required class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                <div><label class="block text-sm mb-1 text-slate-300">Email</label><input type="email" id="a_email" required class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                <div><label class="block text-sm mb-1 text-slate-300">Phone</label><input type="text" id="a_phone" required class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                <div><label class="block text-sm mb-1 text-slate-300">Temporary Password</label><input type="text" id="a_pass" required value="admin123" class="w-full bg-slate-800 border border-slate-600 rounded p-2 text-white"></div>
+                <div class="pt-4 flex justify-end"><button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-500 rounded text-white font-medium">Create Admin</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script to fetch data -->
+    <script>
+        const token = localStorage.getItem('quizify_token');
+        if(!token) window.location.href = '/login/superadmin';
+
+        const headers = { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-purple-400');
+                btn.classList.add('text-slate-400');
+            });
+            event.currentTarget.classList.add('active', 'text-purple-400');
+            event.currentTarget.classList.remove('text-slate-400');
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            if(tabId === 'overview') fetchStats();
+            if(tabId === 'admins') fetchAdmins();
+            if(tabId === 'activity') fetchActivity();
+        }
+
+        async function fetchStats() {
+            try {
+                const res = await fetch('/api/superadmin/stats', { headers });
+                const json = await res.json();
+                if(!json.success) throw new Error(json.message);
+                
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="glass p-6 rounded-2xl border-l-4 border-purple-500">
+                        <p class="text-sm text-slate-400 font-medium">Total Admins</p>
+                        <h3 class="text-4xl font-black mt-2">${json.data.adminCount}</h3>
+                    </div>
+                    <div class="glass p-6 rounded-2xl border-l-4 border-blue-500">
+                        <p class="text-sm text-slate-400 font-medium">Total Interns</p>
+                        <h3 class="text-4xl font-black mt-2">${json.data.internCount}</h3>
+                    </div>
+                    <div class="glass p-6 rounded-2xl border-l-4 border-emerald-500">
+                        <p class="text-sm text-slate-400 font-medium">Total Quizzes</p>
+                        <h3 class="text-4xl font-black mt-2">${json.data.quizCount}</h3>
+                    </div>
+                    <div class="glass p-6 rounded-2xl border-l-4 border-pink-500">
+                        <p class="text-sm text-slate-400 font-medium">Exam Submissions</p>
+                        <h3 class="text-4xl font-black mt-2">${json.data.attemptCount}</h3>
+                    </div>
+                `;
+            } catch(e) { console.error('Error fetching stats', e); }
+        }
+
+        async function fetchAdmins() {
+            try {
+                const res = await fetch('/api/superadmin/admins', { headers });
+                const json = await res.json();
+                if(!json.success) return;
+                
+                const html = json.data.map(admin => `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td class="p-4 font-medium">${admin.name}</td>
+                        <td class="p-4 text-slate-400"><i class="fas fa-envelope mr-1 text-xs"></i>${admin.email}</td>
+                        <td class="p-4 text-slate-400">${admin.phone || '-'}</td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 text-xs rounded-full ${admin.isActive ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50' : 'bg-red-500/20 text-red-400 border border-red-500/50'}">
+                                ${admin.isActive ? 'Active' : 'Inactive'}
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <button onclick="deleteAdmin('${admin._id}')" class="text-red-400 hover:text-red-300 p-2"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+                document.getElementById('adminsTableBody').innerHTML = html || '<tr><td colspan="5" class="p-4 text-center text-slate-400">No admins found.</td></tr>';
+            } catch(e) {}
+        }
+
+        async function fetchActivity() {
+            try {
+                const res = await fetch('/api/superadmin/activity', { headers });
+                const json = await res.json();
+                if(!json.success) return;
+                
+                const html = json.data.map(user => {
+                    const date = new Date(user.createdAt).toLocaleString();
+                    const icon = user.role === 'admin' ? '<i class="fas fa-user-shield text-purple-400 bg-purple-500/20 p-3 rounded-xl"></i>' : '<i class="fas fa-user-graduate text-blue-400 bg-blue-500/20 p-3 rounded-xl"></i>';
+                    const creator = user.createdBy ? user.createdBy.name : 'System';
+                    return `
+                    <li class="flex items-center gap-4 py-2 border-b border-slate-700/50 last:border-0">
+                        ${icon}
+                        <div>
+                            <p class="font-medium">New ${user.role} created: <span class="text-white">${user.name}</span></p>
+                            <p class="text-xs text-slate-400">Created by ${creator} &bull; ${date}</p>
+                        </div>
+                    </li>`;
+                }).join('');
+                document.getElementById('activityList').innerHTML = html || '<p class="text-slate-400">No activity yet.</p>';
+            } catch(e) {}
+        }
+
+        document.getElementById('addAdminForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                name: document.getElementById('a_name').value,
+                email: document.getElementById('a_email').value,
+                phone: document.getElementById('a_phone').value,
+                password: document.getElementById('a_pass').value
+            };
+            try {
+                const res = await fetch('/api/superadmin/admins', { method:'POST', headers, body: JSON.stringify(payload) });
+                const json = await res.json();
+                if(json.success) {
+                    document.getElementById('addAdminModal').classList.add('hidden');
+                    document.getElementById('addAdminForm').reset();
+                    fetchAdmins();
+                } else alert(json.message);
+            } catch(e) { alert('Error adding admin'); }
+        });
+
+        async function deleteAdmin(id) {
+            if(!confirm('Are you certain you want to delete this admin?')) return;
+            try {
+                await fetch(`/api/superadmin/admins/${id}`, { method:'DELETE', headers });
+                fetchAdmins();
+            } catch(e) {}
+        }
+
+        function logout() {
+            localStorage.removeItem('quizify_token');
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            window.location.href = '/login/superadmin';
+        }
+
+        // Initialize display
+        fetchStats();
+    </script>
+</body>
+</html>

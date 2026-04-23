@@ -1,0 +1,4 @@
+Name,Email,Phone,EmployeeID,Batch
+John Doe,john@example.com,1234567890,EMP001,Batch A
+Jane Smith,jane@example.com,0987654321,EMP002,Batch A
+Bob Johnson,bob@example.com,5555555555,EMP003,Batch B

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quizify Pro | Kinetic Observatory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,0.2) 0, transparent 50%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+    
+    <nav class="p-6">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Quizify Pro</h1>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-center justify-center p-6">
+        <div class="text-center max-w-3xl border border-slate-800 p-12 rounded-3xl glass-panel">
+            <h2 class="text-5xl font-extrabold mb-6 tracking-tight">The Next Generation of <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">Automated Assessment</span></h2>
+            <p class="text-lg text-slate-400 mb-10">Advanced proctoring, deep analytics, and role-based access control. Tailor-made for administrators and serious learners.</p>
+            
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <a href="/login/intern" class="px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-semibold transition-all shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:-translate-y-1">Intern Login</a>
+                <a href="/login/admin" class="px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl font-semibold transition-all hover:-translate-y-1">Admin Login</a>
+                <a href="/login/superadmin" class="px-8 py-4 bg-slate-900 border border-purple-500/30 text-purple-300 hover:bg-slate-800 rounded-xl font-semibold transition-all hover:-translate-y-1">System Commander</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center p-6 text-slate-500 text-sm">
+        <p>&copy; 2026 Quizify Pro. Kinetic Observatory Theme.</p>
+    </footer>
+
+</body>
+</html>
